@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Рівняння в електронних таблицях</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: лабораторна з інформатики — точно, наочно, з викликом
+   IDEA: аркуш у клітинку, на якому кожна наука розв’язує своє рівняння живою таблицею
+   PICTURE: таблиця з формулами + діаграма, що перебудовується від кожної зміни
+   COLOUR and TYPE: білий папір у блакитну клітинку, синій #1f6fe5 і блакитні виділення; Manrope + JetBrains Mono для формул
+   LAYOUT: липке меню розділів і прогрес, далі галузі: умова → таблиця → діаграма → як зробити */
+:root{--grid:#dde9f8;--ink:#14284b;--mute:#4d5f80;--blue:#1f6fe5;--blue-d:#1658c0;--soft:#e8f1ff;--soft2:#f3f8ff;--line:#cfdff4;--yel:#ffd84d;--ok:#0f7d4f;--okbg:#e3f5ec;--bad:#c42d3a;--badbg:#fdeaec;--red:#e04b5a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:110px}
+body{margin:0;background:#fff;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;color:var(--ink);font:16.5px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.12;margin:0;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:19px}
+p{margin:.4em 0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.wrap{max-width:1220px;margin:0 auto;padding:0 max(4vw,16px)}
+.mono,code{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+code{background:var(--soft);border-radius:6px;padding:1px 6px;font-size:.92em;overflow-wrap:anywhere}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:800 15px Manrope,sans-serif;min-height:44px;padding:8px 18px;border-radius:22px;border:2px solid var(--blue);background:#fff;color:var(--blue-d);cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--soft)}.btn.pri{background:var(--blue);color:#fff}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:40;background:#ffffffef;backdrop-filter:blur(6px);border-bottom:2px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:14px;padding-top:6px;padding-bottom:6px}
+.links{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;flex:1}
+.links a{flex:none;color:var(--ink);text-decoration:none;font-weight:800;font-size:14.5px;padding:8px 11px;border-radius:10px;min-height:40px;display:inline-flex;align-items:center;gap:6px}
+.links a:hover{background:var(--soft);color:var(--blue-d)}
+.links a.done::after{content:"✓";color:var(--ok)}
+.prog{flex:none;display:flex;align-items:center;gap:8px;font-weight:800;font-size:13.5px;color:var(--mute)}
+.prog .bar{width:110px;height:10px;border-radius:5px;background:var(--soft);overflow:hidden}
+.prog .bar span{display:block;height:100%;width:0;background:var(--blue);transition:width .5s}
+@media(max-width:700px){.prog .bar{width:60px}}
+
+/* hero */
+.hero{padding:clamp(26px,4vw,50px) 0 10px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;align-items:center}
+@media(max-width:820px){.hero .wrap{grid-template-columns:1fr}}
+.hero h1{font-size:clamp(30px,4.6vw,50px)}
+.hero h1 em{font-style:normal;color:var(--blue);background:linear-gradient(transparent 62%,#bcd7ff 62%)}
+.lede{font-size:18px;color:var(--mute);max-width:36em}
+.tag{display:inline-block;background:var(--soft);color:var(--blue-d);border:2px solid #bcd7ff;font-weight:800;padding:3px 12px;border-radius:12px;margin-bottom:12px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chips a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px 6px 6px;border-radius:24px;border:2px solid var(--line);background:#fff;color:var(--ink);font-weight:800;text-decoration:none}
+.chips a:hover{border-color:var(--blue)}
+.chips i{width:32px;height:32px;border-radius:50%;background:var(--blue);display:grid;place-items:center}
+.chips svg{width:18px;height:18px;stroke:#fff}
+.hero-art{width:100%;height:auto;max-width:520px;justify-self:center}
+
+/* methods */
+section.blk{padding:34px 0}
+.shead{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:16px}
+.sicon{width:52px;height:52px;border-radius:16px;background:var(--blue);display:grid;place-items:center;flex:none}
+.sicon svg{width:30px;height:30px;stroke:#fff}
+.shead p{flex-basis:100%;color:var(--mute);margin:0;max-width:62em}
+.methods{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.mcard{background:#fff;border:2px solid var(--line);border-radius:18px;padding:14px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:border-color .2s,transform .2s}
+.mcard:hover{transform:translateY(-2px);border-color:var(--blue)}
+.mcard b{font-size:16.5px}
+.mcard span{color:var(--mute);font-size:14.5px}
+.mcard[aria-expanded=true]{border-color:var(--blue);background:var(--soft2)}
+.mcard .more{display:none;font-size:14.5px;color:var(--ink)}
+.mcard[aria-expanded=true] .more{display:block}
+.mcard svg{width:40px;height:40px}
+
+/* field */
+.field{background:#fff;border:2px solid var(--line);border-radius:24px;padding:clamp(16px,2.4vw,26px);box-shadow:0 5px 0 var(--line)}
+.task{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+@media(max-width:820px){.task{grid-template-columns:1fr}}
+.cond{background:var(--soft2);border-left:5px solid var(--blue);border-radius:12px;padding:12px 16px}
+.eq{font:700 clamp(18px,2.2vw,22px)/1.4 "JetBrains Mono",monospace;background:#fff;border:2px dashed #9ec3f5;border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:4px;justify-content:center}
+.eq small{font:700 13px Manrope;color:var(--mute)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:18px;align-items:start}
+@media(max-width:1000px){.split{grid-template-columns:1fr}}
+/* spreadsheet */
+.sheet{border:2px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.fx{display:flex;align-items:center;gap:0;border-bottom:2px solid var(--line);background:var(--soft2);min-height:40px}
+.fx .addr{flex:none;width:58px;text-align:center;font:700 14px "JetBrains Mono",monospace;border-right:2px solid var(--line);padding:8px 0}
+.fx .fxl{flex:none;padding:0 8px;font:italic 700 15px Georgia,serif;color:var(--mute)}
+.fx .ftxt{flex:1;font:600 14px "JetBrains Mono",monospace;padding:8px 10px 8px 0;overflow-x:auto;white-space:nowrap}
+.scroll{overflow-x:auto}
+table.ss{border-collapse:collapse;font-size:14px;min-width:100%}
+.ss th{background:#eef4fc;color:var(--mute);font:700 12.5px "JetBrains Mono",monospace;padding:3px 6px;border:1px solid var(--line);min-width:30px}
+.ss td{border:1px solid #e1eaf6;padding:0;height:32px;white-space:nowrap;cursor:cell;position:relative}
+.ss td>span,.ss td>input{display:block;padding:5px 8px;min-width:64px}
+.ss td.num>span{text-align:right;font-family:"JetBrains Mono",monospace;font-size:13.5px}
+.ss td.lab>span{font-weight:800;color:var(--ink)}
+.ss td.in{background:#dcebff}
+.ss td.in input{border:0;background:transparent;width:96px;font:700 14px "JetBrains Mono",monospace;color:var(--blue-d);text-align:right}
+.ss td.in input:focus{outline:2px solid var(--blue);outline-offset:-2px;background:#fff}
+.ss td.res{background:#eaf3ff;box-shadow:inset 0 0 0 2px var(--blue)}
+.ss td.res>span{font-weight:800;color:var(--blue-d)}
+.ss td.err>span{color:var(--bad)}
+.ss td.cur{box-shadow:inset 0 0 0 2px #0b3d91}
+.legend-ss{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);padding:8px 10px;border-top:2px solid var(--line);align-items:center}
+.legend-ss i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.copyrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.copyrow select{min-height:40px;border-radius:10px;border:2px solid var(--line);padding:4px 8px;font-weight:700;background:#fff}
+.copyfb{font-size:14px;font-weight:700}
+textarea.manual{width:100%;min-height:120px;font:13px "JetBrains Mono",monospace;border:2px solid var(--line);border-radius:10px;margin-top:8px}
+/* chart */
+.chartbox{border:2px solid var(--line);border-radius:14px;background:#fff;padding:10px}
+.ctools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.ctools .seg{display:flex;flex-wrap:wrap;gap:4px}
+.ctools button{min-height:38px;padding:4px 10px;border-radius:10px;border:2px solid var(--line);background:#fff;cursor:pointer;font-weight:800;font-size:13.5px;display:inline-flex;align-items:center;gap:5px}
+.ctools button svg{width:18px;height:18px}
+.ctools button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.ctools label{font-weight:800;font-size:13.5px;display:flex;align-items:center;gap:6px}
+.ctools select{min-height:38px;border-radius:10px;border:2px solid var(--line);padding:2px 6px;font-weight:700;background:#fff}
+.fig{position:relative;width:100%}
+.fig svg{display:block;width:100%;height:auto}
+.ctip{font-size:14px;border-radius:10px;padding:8px 12px;margin-top:8px}
+.ctip.good{background:var(--okbg);color:var(--ok)}.ctip.warn{background:#fff6d6;color:#7a5600}
+.answer{margin-top:14px;background:var(--soft);border-radius:14px;padding:12px 16px;font-weight:700}
+.answer b{color:var(--blue-d)}
+.chal{margin-top:12px;display:flex;gap:12px;align-items:flex-start;border:2px dashed #9ec3f5;border-radius:14px;padding:12px 14px;background:#fff}
+.chal .st{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--soft);color:var(--blue-d)}
+.chal.ok{border-style:solid;border-color:var(--ok);background:var(--okbg)}.chal.ok .st{background:var(--ok);color:#fff}
+.how{margin-top:14px}
+.how summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center;gap:8px;color:var(--blue-d)}
+.how ol{margin:4px 0 0;padding-left:22px}.how li{margin:5px 0}
+.kbd{font:700 13px Manrope;background:#fff;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:0 6px;white-space:nowrap}
+/* stats */
+.stats{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:18px}
+@media(max-width:900px){.stats{grid-template-columns:1fr}}
+.marks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.marks input{width:100%;min-height:46px;text-align:center;border:2px solid #9ec3f5;background:#dcebff;border-radius:10px;font:700 17px "JetBrains Mono",monospace;color:var(--blue-d)}
+table.fn{width:100%;border-collapse:collapse;font-size:14.5px}
+.fn th,.fn td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.fn th{font-size:12.5px;color:var(--mute)}
+.fn td.v{text-align:right;font:800 15px "JetBrains Mono",monospace;color:var(--blue-d);white-space:nowrap}
+@media(max-width:600px){.fn .what{display:none}}
+/* quiz */
+.q{padding:14px 0;border-top:2px dashed var(--line)}.q:first-child{border-top:0;padding-top:0}
+.qq{font-weight:800;margin:0 0 10px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(max-width:640px){.opts{grid-template-columns:1fr}}
+.opt{text-align:left;min-height:48px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:#fff;cursor:pointer;font-weight:700}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg);color:var(--bad)}
+.ex{font-size:14.5px;border-radius:10px;padding:8px 12px;margin-top:8px}
+.ex.good{background:var(--okbg);color:var(--ok)}.ex.bad{background:var(--badbg);color:var(--bad)}
+.qtop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.qbar{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;flex:1;min-width:120px}
+.qbar span{display:block;height:100%;width:0;background:var(--blue);transition:width .4s}
+.result{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;background:var(--soft2);border:2px solid #bcd7ff;border-radius:20px;padding:20px;margin-top:16px}
+@media(max-width:600px){.result{grid-template-columns:1fr}}
+.medal{width:150px;height:150px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;text-align:center;border:6px solid #bcd7ff}
+.medal b{font-size:58px;line-height:1;display:block}.medal span{font-size:13px;font-weight:800}
+footer{text-align:center;color:var(--mute);font-size:14px;padding:20px 16px 40px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Розділи"><div class="wrap"><div class="links" id="links"></div><div class="prog" aria-live="polite"><span id="pTxt">0 / 7</span><div class="bar" aria-hidden="true"><span></span></div></div></div></nav>
+
+<header class="hero"><div class="wrap">
+ <div>
+  <span class="tag">Інформатика · Електронні таблиці</span>
+  <h1>Розв’язання рівнянь у <em>різних галузях</em> в електронних таблицях</h1>
+  <p class="lede">Шість наук — шість рівнянь. Кожна заготовка — жива таблиця з формулами: змінюй блакитні клітинки, і розв’язок та діаграма перерахуються. Готову заготовку можна скопіювати у свої Excel або Google Таблиці.</p>
+  <div class="chips" id="chips"></div>
+ </div>
+ <svg class="hero-art" viewBox="0 0 520 380" role="img" aria-label="Аркуш електронної таблиці з формулою і діаграмою, на якій парабола перетинає вісь X">
+  <rect x="20" y="20" width="480" height="340" rx="22" fill="#fff" stroke="#cfdff4" stroke-width="3"/>
+  <rect x="20" y="20" width="480" height="44" rx="22" fill="#e8f1ff"/><rect x="20" y="44" width="480" height="20" fill="#e8f1ff"/>
+  <text x="44" y="48" font-family="JetBrains Mono,monospace" font-weight="700" font-size="15" fill="#4d5f80">fx</text>
+  <text x="80" y="48" font-family="JetBrains Mono,monospace" font-weight="700" font-size="15" fill="#1658c0">=B2^2-4*B1*B3</text>
+  <g stroke="#e1eaf6" stroke-width="1.5"><path d="M20 96H500M20 128H500M20 160H500M20 192H500M20 224H500M20 256H500M20 288H500M20 320H500"/><path d="M60 64V360M150 64V360M240 64V360"/></g>
+  <rect x="60" y="96" width="90" height="96" fill="#dcebff"/><rect x="60" y="192" width="90" height="32" fill="#eaf3ff" stroke="#1f6fe5" stroke-width="3"/>
+  <g font-family="JetBrains Mono,monospace" font-size="14" font-weight="700" fill="#1658c0"><text x="130" y="117" text-anchor="end">1</text><text x="130" y="149" text-anchor="end">-2</text><text x="130" y="181" text-anchor="end">-3</text><text x="130" y="213" text-anchor="end">16</text><text x="130" y="245" text-anchor="end" fill="#14284b">3</text><text x="130" y="277" text-anchor="end" fill="#14284b">-1</text></g>
+  <rect x="262" y="84" width="222" height="256" rx="14" fill="#fff" stroke="#cfdff4" stroke-width="2.5"/>
+  <path d="M280 250H470" stroke="#14284b" stroke-width="2"/><path d="M373 100V330" stroke="#14284b" stroke-width="2"/>
+  <path d="M290 110Q373 400 456 110" fill="none" stroke="#1f6fe5" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="335" cy="250" r="8" fill="#ffd84d" stroke="#14284b" stroke-width="2.5"/><circle cx="411" cy="250" r="8" fill="#ffd84d" stroke="#14284b" stroke-width="2.5"/>
+  <path d="M290 300 460 140" stroke="#e04b5a" stroke-width="3" stroke-dasharray="8 7"/>
+ </svg>
+</div></header>
+
+<main class="wrap" id="main"></main>
+<footer>Формули записано для української локалі: аргументи розділяються «;», дробова частина — кома. Перемикач біля кнопки «Скопіювати» змінює це на «,» і крапку.</footer>
+<div aria-live="polite" id="live" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const live=m=>{const l=$('#live');l.textContent='';setTimeout(()=>{l.textContent=m},40)};
+const fmt=(v,d=3)=>typeof v==='number'?(isFinite(v)?v.toLocaleString('uk-UA',{maximumFractionDigits:d}).replace(/ | /g,' '):'#ЧИСЛО!'):String(v);
+const parse=s=>{const t=String(s).trim().replace(/\s/g,'').replace(',','.');return t===''?NaN:Number(t)};
+const colN=a=>a.charCodeAt(0)-64,addrSplit=a=>[a[0],+a.slice(1)];
+const I={
+alg:'<path d="M4 20V4M4 20h16"/><path d="M6 6q6 22 12 0"/>',bio:'<circle cx="8" cy="9" r="3.5"/><circle cx="16" cy="15" r="4"/><circle cx="16.5" cy="6" r="2"/><circle cx="7" cy="17.5" r="1.8"/>',
+eco:'<path d="M4 20V10M10 20V6M16 20v-8M22 20H2"/>',chem:'<path d="M9 3h6M10 3v6L4 19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2l-6-10V3"/><path d="M7 15h10"/>',
+phys:'<circle cx="12" cy="5" r="2.5"/><path d="M12 9v9M8 15l4 4 4-4"/>',astro:'<circle cx="12" cy="12" r="3.5"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-20 12 12)"/>',
+fn:'<path d="M5 20 9 4M3 10h8M14 9l6 6M20 9l-6 6"/>',test:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',meth:'<path d="M4 6h16M4 12h10M4 18h6"/>'};
+const ico=n=>`<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+
+/* ======================= CHART ENGINE ======================= */
+const COLS=['#1f6fe5','#e04b5a','#12a36d','#f08c1a','#7a4cf0','#0aa2c0'];
+const TYPES=[['scatter','Точкова','<circle cx="6" cy="16" r="2"/><circle cx="11" cy="10" r="2"/><circle cx="17" cy="6" r="2"/>'],['line','Графік','<path d="M3 18l6-7 5 4 7-9"/>'],['column','Гістограма','<path d="M5 20v-8M11 20V6M17 20v-11"/>'],['bar','Лінійчата','<path d="M4 6h10M4 12h16M4 18h7"/>'],['pie','Кругова','<path d="M12 3v9h9a9 9 0 1 1-9-9z"/>']];
+const TRENDS=[['none','Без лінії тренду'],['lin','Лінійна'],['exp','Експоненційна'],['pow','Степенева'],['poly','Поліноміальна (2-го ст.)']];
+function niceTicks(min,max,n=5){if(!isFinite(min)||!isFinite(max))return[0,1];if(min===max){min-=1;max+=1}const st0=(max-min)/n,mag=10**Math.floor(Math.log10(st0)),e=st0/mag,st=(e>=7.5?10:e>=3.5?5:e>=1.5?2:1)*mag,lo=Math.floor(min/st)*st,hi=Math.ceil(max/st)*st,t=[];for(let v=lo;v<=hi+st/2;v+=st)t.push(+v.toFixed(10));return t}
+function linfit(X,Y){const n=X.length;let sx=0,sy=0,sxx=0,sxy=0;for(let i=0;i<n;i++){sx+=X[i];sy+=Y[i];sxx+=X[i]*X[i];sxy+=X[i]*Y[i]}const k=(n*sxy-sx*sy)/(n*sxx-sx*sx),b=(sy-k*sx)/n;const my=sy/n;let ss=0,sr=0;for(let i=0;i<n;i++){ss+=(Y[i]-my)**2;sr+=(Y[i]-(k*X[i]+b))**2}return{k,b,r2:ss?1-sr/ss:1}}
+function fit(type,X,Y){
+ if(type==='lin'){const f=linfit(X,Y);return{f:x=>f.k*x+f.b,eq:`y = ${fmt(f.k,4)}x ${f.b<0?'−':'+'} ${fmt(Math.abs(f.b),4)}`,r2:f.r2}}
+ if(type==='exp'){if(Y.some(y=>y<=0))return{err:'Експоненційна лінія тренду можлива лише для додатних y.'};const f=linfit(X,Y.map(Math.log));const a=Math.exp(f.b);return{f:x=>a*Math.exp(f.k*x),eq:`y = ${fmt(a,4)}e`,sup:`${fmt(f.k,4)}x`,r2:f.r2}}
+ if(type==='pow'){if(Y.some(y=>y<=0)||X.some(x=>x<=0))return{err:'Степенева лінія тренду можлива лише для додатних x і y.'};const f=linfit(X.map(Math.log),Y.map(Math.log));const a=Math.exp(f.b);return{f:x=>a*x**f.k,eq:`y = ${fmt(a,4)}x`,sup:fmt(f.k,4),r2:f.r2}}
+ if(type==='poly'){let S=[0,0,0,0,0],T=[0,0,0];X.forEach((x,i)=>{for(let p=0;p<5;p++)S[p]+=x**p;for(let p=0;p<3;p++)T[p]+=Y[i]*x**p});
+  const M=[[S[4],S[3],S[2],T[2]],[S[3],S[2],S[1],T[1]],[S[2],S[1],S[0],T[0]]];for(let i=0;i<3;i++){let p=i;for(let r=i+1;r<3;r++)if(Math.abs(M[r][i])>Math.abs(M[p][i]))p=r;[M[i],M[p]]=[M[p],M[i]];for(let r=0;r<3;r++)if(r!==i){const f=M[r][i]/M[i][i];for(let c=i;c<4;c++)M[r][c]-=f*M[i][c]}}
+  const a=M[0][3]/M[0][0],b=M[1][3]/M[1][1],c=M[2][3]/M[2][2];const my=Y.reduce((s,y)=>s+y,0)/Y.length;let ss=0,sr=0;X.forEach((x,i)=>{ss+=(Y[i]-my)**2;sr+=(Y[i]-(a*x*x+b*x+c))**2});
+  const sg=v=>`${v<0?'−':'+'} ${fmt(Math.abs(v),4)}`;return{f:x=>a*x*x+b*x+c,eq:`y = ${fmt(a,4)}x² ${sg(b)}x ${sg(c)}`,r2:ss?1-sr/ss:1}}
+ return null}
+function smoothPath(P){if(P.length<3)return'M'+P.map(p=>p.join(' ')).join('L');let d=`M${P[0][0]} ${P[0][1]}`;for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;d+=`C${p1[0]+(p2[0]-p0[0])/6} ${p1[1]+(p2[1]-p0[1])/6} ${p2[0]-(p3[0]-p1[0])/6} ${p2[1]-(p3[1]-p1[1])/6} ${p2[0]} ${p2[1]}`}return d}
+function drawChart(svg,c,type,trend){
+ const W=640,H=360,L=70,R=22,T=36,B=62,pw=W-L-R,ph=H-T-B;let s='';const ser=c.series;const labs=c.cats||c.xs.map(x=>fmt(x));
+ const txt=(x,y,t,o='')=>`<text x="${x}" y="${y}" ${o}>${esc(t)}</text>`;
+ let msg='';
+ if(type==='pie'){const ps=ser.slice(0,2),n=ps.length,cw=W/n;
+  ps.forEach((S,k)=>{const cx=cw*k+cw/2,cy=T+ph/2-6,r=Math.min(cw/2-40,ph/2-10);const vals=S.y.map(v=>Math.max(0,v||0)),tot=vals.reduce((a,b)=>a+b,0);if(S.y.some(v=>v<0))msg='Кругова діаграма не показує від’ємні значення.';
+   s+=txt(cx,T-14,S.n,'text-anchor="middle" font-weight="800" font-size="15" fill="#14284b"');
+   if(!tot){s+=txt(cx,cy,'немає даних','text-anchor="middle" fill="#4d5f80"');return}
+   let a0=-Math.PI/2;vals.forEach((v,i)=>{const a1=a0+v/tot*2*Math.PI,lg=a1-a0>Math.PI?1:0;const p=(a)=>[cx+r*Math.cos(a),cy+r*Math.sin(a)];const[x0,y0]=p(a0),[x1,y1]=p(a1);
+    if(v>0)s+=v===tot?`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${COLS[i%6]}"/>`:`<path d="M${cx} ${cy}L${x0} ${y0}A${r} ${r} 0 ${lg} 1 ${x1} ${y1}Z" fill="${COLS[i%6]}" stroke="#fff" stroke-width="2"/>`;
+    const am=(a0+a1)/2,pc=Math.round(v/tot*100);if(pc>=4)s+=txt(cx+r*.62*Math.cos(am),cy+r*.62*Math.sin(am)+5,pc+'%','text-anchor="middle" font-weight="800" font-size="14" fill="#fff"');a0=a1})});
+  const lx=labs.map((l,i)=>`<tspan fill="${COLS[i%6]}">■</tspan> ${esc(l)}`).join('   ');s+=`<text x="${W/2}" y="${H-18}" text-anchor="middle" font-size="13.5" font-weight="700" fill="#14284b">${lx}</text>`;
+  svg.innerHTML=s;return{msg}}
+ const all=ser.flatMap(S=>S.y).filter(isFinite);let ymin=Math.min(0,...all),ymax=Math.max(0,...all);
+ let tr=null;if(type==='scatter'&&trend&&trend!=='none'&&c.xNum){tr=fit(trend,c.xs,ser[0].y);if(tr&&tr.err){msg=tr.err;tr=null}}
+ if(type==='bar'){const yt=niceTicks(ymin,ymax),y0=yt[0],y1=yt[yt.length-1];const X=v=>L+40+(v-y0)/(y1-y0)*(pw-40);const n=labs.length,bh=ph/n,gw=bh*.72/ser.length;
+  yt.forEach(t=>{s+=`<path d="M${X(t)} ${T}V${T+ph}" stroke="${t===0?'#14284b':'#e3ecf8'}" stroke-width="${t===0?2:1}"/>`+txt(X(t),T+ph+18,fmt(t),'text-anchor="middle" font-size="12" fill="#4d5f80"')});
+  labs.forEach((l,i)=>{s+=txt(L+34,T+bh*i+bh/2+4,l,'text-anchor="end" font-size="12" fill="#14284b" font-weight="700"');ser.forEach((S,k)=>{const v=S.y[i];if(!isFinite(v))return;const y=T+bh*i+bh*.14+gw*k;const xa=X(Math.min(0,v)),xb=X(Math.max(0,v));s+=`<rect x="${xa}" y="${y}" width="${Math.max(1,xb-xa)}" height="${gw-1}" rx="2" fill="${ser.length===1&&v<0?COLS[1]:COLS[k%6]}"/>`})});
+  if(c.yTitle)s+=txt(L+40+pw/2-20,H-14,c.yTitle,'text-anchor="middle" font-size="13" font-weight="800" fill="#14284b"')}
+ else{
+  let xmin,xmax,X;const n=labs.length;
+  if(type==='scatter'){xmin=Math.min(...c.xs);xmax=Math.max(...c.xs);const xt=niceTicks(xmin,xmax,6);xmin=xt[0];xmax=xt[xt.length-1];X=v=>L+(v-xmin)/(xmax-xmin)*pw;
+   if(tr){const k=60;for(let i=0;i<=k;i++){const yv=tr.f(xmin+(xmax-xmin)*i/k);if(isFinite(yv)){ymin=Math.min(ymin,yv);ymax=Math.max(ymax,yv)}}}
+   xt.forEach(t=>{s+=`<path d="M${X(t)} ${T}V${T+ph}" stroke="${t===0?'#14284b':'#e3ecf8'}" stroke-width="${t===0?2:1}"/>`+txt(X(t),T+ph+18,fmt(t),'text-anchor="middle" font-size="12" fill="#4d5f80"')})}
+  else X=i=>L+pw*(i+.5)/n;
+  const yt=niceTicks(ymin,ymax),y0=yt[0],y1=yt[yt.length-1],Y=v=>T+ph-(v-y0)/(y1-y0)*ph;
+  yt.forEach(t=>{s+=`<path d="M${L} ${Y(t)}H${L+pw}" stroke="${t===0?'#14284b':'#e3ecf8'}" stroke-width="${t===0?2:1}"/>`+txt(L-8,Y(t)+4,fmt(t),'text-anchor="end" font-size="12" fill="#4d5f80"')});
+  if(type!=='scatter'){const every=Math.ceil(n/12);labs.forEach((l,i)=>{if(i%every===0)s+=txt(X(i),T+ph+18,l,'text-anchor="middle" font-size="12" fill="#4d5f80"')})}
+  if(type==='column'){const gw=pw/n*.74/ser.length;ser.forEach((S,k)=>S.y.forEach((v,i)=>{if(!isFinite(v))return;const x=X(i)-pw/n*.37+gw*k,ya=Y(Math.max(0,v)),yb=Y(Math.min(0,v));s+=`<rect x="${x}" y="${ya}" width="${gw-1.5}" height="${Math.max(1,yb-ya)}" rx="2" fill="${ser.length===1&&v<0?COLS[1]:COLS[k%6]}"/>`}))}
+  else ser.forEach((S,k)=>{const P=S.y.map((v,i)=>[type==='scatter'?X(c.xs[i]):X(i),Y(v)]).filter(p=>isFinite(p[1]));const col=COLS[k%6];
+   if(type==='line'||(type==='scatter'&&c.smooth))s+=`<path d="${c.smooth?smoothPath(P):'M'+P.map(p=>p.join(' ')).join('L')}" fill="none" stroke="${col}" stroke-width="3"/>`;
+   P.forEach(p=>{s+=`<circle cx="${p[0]}" cy="${p[1]}" r="${type==='scatter'?5:4}" fill="${type==='scatter'&&!c.smooth?col:'#fff'}" stroke="${col}" stroke-width="2.5"/>`})});
+  if(tr){const k=80,P=[];for(let i=0;i<=k;i++){const xv=xmin+(xmax-xmin)*i/k,yv=tr.f(xv);if(isFinite(yv)&&yv>=y0-1e-9&&yv<=y1+1e-9)P.push([X(xv),Y(yv)])}
+   s+=`<path d="M${P.map(p=>p.join(' ')).join('L')}" fill="none" stroke="#e04b5a" stroke-width="2.5" stroke-dasharray="8 6"/>`;
+   s+=`<rect x="${L+10}" y="${T+6}" width="${Math.min(pw-20,(tr.eq.length+(tr.sup||'').length)*7.6+20)}" height="46" rx="8" fill="#fff" stroke="#e04b5a" stroke-width="1.5" opacity=".96"/><text x="${L+20}" y="${T+26}" font-size="14" font-weight="800" fill="#c42d3a" font-family="JetBrains Mono,monospace">${esc(tr.eq)}${tr.sup?`<tspan dy="-6" font-size="11">${esc(tr.sup)}</tspan>`:''}</text><text x="${L+20}" y="${T+44}" font-size="13" font-weight="700" fill="#c42d3a" font-family="JetBrains Mono,monospace">R² = ${fmt(tr.r2,4)}</text>`}
+  if(type==='scatter'&&c.marks)c.marks.forEach(m=>{if(!isFinite(m.x)||!isFinite(m.y)||m.x<xmin||m.x>xmax||m.y<y0||m.y>y1)return;s+=`<circle cx="${X(m.x)}" cy="${Y(m.y)}" r="8" fill="#ffd84d" stroke="#14284b" stroke-width="2.5"/>`+txt(X(m.x),Y(m.y)-14,m.t,'text-anchor="middle" font-size="12.5" font-weight="800" fill="#14284b"')});
+  if(c.xTitle)s+=txt(L+pw/2,H-16,c.xTitle,'text-anchor="middle" font-size="13" font-weight="800" fill="#14284b"');
+  if(c.yTitle)s+=`<text transform="translate(16 ${T+ph/2}) rotate(-90)" text-anchor="middle" font-size="13" font-weight="800" fill="#14284b">${esc(c.yTitle)}</text>`}
+ if(ser.length>1&&type!=='pie'){let lx=W-R;[...ser].reverse().forEach((S,k)=>{const i=ser.length-1-k;const w=S.n.length*7.2+24;lx-=w;s+=`<rect x="${lx}" y="10" width="12" height="12" rx="2" fill="${COLS[i%6]}"/>`+txt(lx+17,21,S.n,'font-size="12.5" font-weight="700" fill="#14284b"')})}
+ svg.innerHTML=s;return{msg,tr}}
+
+/* ======================= FIELDS ======================= */
+const L_=(o,a,t)=>{o[a]={v:t,lab:1}},F_=(o,a,v,f,x={})=>{o[a]={v,f,...x}},K_=(o,a,v)=>{o[a]={v,k:1}};
+const FIELDS=[
+{id:'algebra',icon:'alg',name:'Алгебра',title:'Квадратне рівняння: аналітично і графічно',
+ cond:'Розв’яжи рівняння <b>ax² + bx + c = 0</b> двома способами: за формулою дискримінанта і графічно — корені там, де парабола перетинає вісь X. Таблиця значень функції (табулювання) показує, де y змінює знак.',
+ eq:['ax² + bx + c = 0','D = b² − 4ac;  x = (−b ± √D) / 2a'],
+ inputs:{B1:1,B2:-2,B3:-3,D2:-5},chartRec:['scatter','line'],defType:'scatter',defTrend:'none',
+ compute(I){const o={},a=I.B1,b=I.B2,c=I.B3;L_(o,'A1','a');L_(o,'A2','b');L_(o,'A3','c');L_(o,'A4','D');L_(o,'A5','x₁');L_(o,'A6','x₂');
+  const D=b*b-4*a*c;F_(o,'B4',D,'=B2^2-4*B1*B3');let x1,x2;if(a===0){x1=x2='#ДІЛ/0!'}else if(D<0){x1=x2='немає'}else{x1=(-b+Math.sqrt(D))/(2*a);x2=(-b-Math.sqrt(D))/(2*a)}
+  F_(o,'B5',x1,'=IF(B4<0;"немає";(-B2+SQRT(B4))/(2*B1))',{res:1});F_(o,'B6',x2,'=IF(B4<0;"немає";(-B2-SQRT(B4))/(2*B1))',{res:1});
+  L_(o,'D1','x');L_(o,'E1','y = f(x)');const xs=[],ys=[];for(let k=0;k<11;k++){const r=k+2,x=I.D2+k,y=a*x*x+b*x+c;xs.push(x);ys.push(y);if(k)F_(o,'D'+r,x,`=D${r-1}+1`);F_(o,'E'+r,y,`=$B$1*D${r}^2+$B$2*D${r}+$B$3`)}
+  const marks=typeof x1==='number'?[{x:x1,y:0,t:'x₁ = '+fmt(x1)},...(x2!==x1?[{x:x2,y:0,t:'x₂ = '+fmt(x2)}]:[])]:[];
+  const ans=a===0?'Коефіцієнт <b>a</b> не може дорівнювати 0 — тоді рівняння не квадратне.':D<0?`D = ${fmt(D)} &lt; 0 — <b>коренів немає</b>. Парабола не перетинає вісь X.`:D===0?`D = 0 — <b>один корінь</b> x = ${fmt(x1)}. Парабола торкається осі X.`:`D = ${fmt(D)} &gt; 0 — <b>два корені</b>: x₁ = ${fmt(x1)}, x₂ = ${fmt(x2)}. На діаграмі — жовті точки перетину з віссю X.`;
+  return{o,ans,chart:{xNum:true,xs,series:[{n:'y = f(x)',y:ys}],smooth:true,marks,xTitle:'x',yTitle:'y'},state:{x1,x2,a}}},
+ chal:{t:'Підбери a, b, c так, щоб коренями рівняння були числа <b>2</b> і <b>5</b>.',ok:s=>typeof s.x1==='number'&&[s.x1,s.x2].sort((p,q)=>p-q).every((v,i)=>Math.abs(v-[2,5][i])<1e-6),hint:'Підказка: (x − 2)(x − 5) = x² − 7x + 10.'},
+ tip:{line:'«Графік» ставить x як підписи через рівні проміжки. Для функції y = f(x) точніша «Точкова з гладкими лініями».',column:'Гістограма порівнює окремі значення, а графік функції — неперервна лінія. Обери точкову діаграму.',bar:'Лінійчата діаграма тут незручна: x має йти горизонтально.',pie:'Кругова показує частки цілого, а не графік функції.'},
+ how:['Введи коефіцієнти в B1:B3, а в D2 — початкове значення x.','У B4 введи формулу дискримінанта, у B5 і B6 — формули коренів.','У D3 введи <code>=D2+1</code> і протягни маркер автозаповнення до D12. У E2 введи формулу функції з абсолютними посиланнями <code>$B$1</code> і протягни вниз.','Виділи D1:E12 → <b>Вставлення → Діаграма → Точкова з гладкими лініями</b> (у Google Таблицях: <b>Вставити → Діаграма → Точкова</b>).','Корені — точки перетину з віссю X. Уточнити корінь можна через <b>Дані → Аналіз «що якщо» → Підбір параметра</b>: «Установити в клітинці» E-клітинку, «Значення» 0, «Змінюючи клітинку» x.']},
+
+{id:'biology',icon:'bio',name:'Біологія',title:'Ріст колонії бактерій: рівняння з лінії тренду',
+ cond:'Кількість бактерій вимірювали кожні 2 години. Підбери рівняння росту за допомогою <b>експоненційної лінії тренду</b> (N = a·e<sup>bt</sup>) і розв’яжи рівняння: <b>коли колонія досягне цільової кількості?</b>',
+ eq:['a·e^(b·t) = N','t = ln(N / a) / b'],
+ inputs:{E2:100,E3:158,E4:254,E5:398,E6:640,E7:1012,B4:10000},chartRec:['scatter'],defType:'scatter',defTrend:'none',
+ compute(I){const o={},t=[0,2,4,6,8,10];L_(o,'D1','t, год');L_(o,'E1','N, клітин');L_(o,'F1','ln N');const ys=[];
+  t.forEach((tv,i)=>{const r=i+2;K_(o,'D'+r,tv);const y=I['E'+r];ys.push(y);F_(o,'F'+r,y>0?Math.log(y):'#ЧИСЛО!',`=LN(E${r})`)});
+  const f=linfit(t,ys.map(Math.log)),a=Math.exp(f.b);L_(o,'A1','b');L_(o,'A2','a');L_(o,'A3','R²');L_(o,'A4','Ціль N');L_(o,'A5','t для цілі, год');L_(o,'A6','Подвоєння, год');
+  F_(o,'B1',f.k,'=SLOPE(F2:F7;D2:D7)');F_(o,'B2',a,'=EXP(INTERCEPT(F2:F7;D2:D7))');F_(o,'B3',f.r2,'=RSQ(F2:F7;D2:D7)');
+  const tg=Math.log(I.B4/a)/f.k,td=Math.log(2)/f.k;F_(o,'B5',tg,'=LN(B4/B2)/B1',{res:1});F_(o,'B6',td,'=LN(2)/B1',{res:1});
+  return{o,ans:`Рівняння росту: <b>N ≈ ${fmt(a,1)}·e<sup>${fmt(f.k,4)}t</sup></b> (R² = ${fmt(f.r2,4)}). Колонія досягне ${fmt(I.B4,0)} клітин приблизно через <b>${fmt(tg,1)} год</b>, а кількість подвоюється кожні <b>${fmt(td,2)} год</b>.`,
+   chart:{xNum:true,xs:t,series:[{n:'N, клітин',y:ys}],xTitle:'t, год',yTitle:'N, клітин'},state:{}}},
+ chal:{t:'Додай на діаграму лінію тренду, у якої <b>R² найближчий до 1</b>, — саме вона описує ріст бактерій.',ok:(s,ui)=>ui.type==='scatter'&&ui.trend==='exp',trendChal:1,hint:'Порівняй R² у лінійної, поліноміальної та експоненційної ліній.'},
+ tip:{line:'Графік покаже форму, але лінію тренду з рівнянням для вимірювань краще будувати на точковій діаграмі.',column:'Гістограма не дає побачити закономірність. Для лінії тренду обери точкову.',bar:'Лінійчата тут незручна: час має йти горизонтально.',pie:'Кругова не показує зміни в часі.'},
+ how:['Введи час у D2:D7 і виміри в E2:E7.','Виділи D1:E7 → <b>Вставлення → Діаграма → Точкова</b>.','Клацни правою кнопкою по точках ряду → <b>Додати лінію тренду</b> → <b>Експоненційна</b>. Познач «Показувати рівняння на діаграмі» і «Показувати величину достовірності апроксимації (R²)».','У Google Таблицях: <b>Редактор діаграм → Налаштувати → Серія → Лінія тренду</b>, тип «Експоненційна», «Мітка: використовувати рівняння», «Показати R²».','Ті самі коефіцієнти дають функції: у F-стовпці <code>=LN(E2)</code>, далі <code>SLOPE</code>, <code>INTERCEPT</code>, <code>RSQ</code>. Рівняння a·e<sup>bt</sup> = N розв’язуємо формулою <code>=LN(B4/B2)/B1</code>.']},
+
+{id:'economics',icon:'eco',name:'Економіка',title:'Точка беззбитковості виробництва',
+ cond:'Шкільна міні-майстерня шиє еко-торбинки. Є постійні витрати (оренда, обладнання), ціна однієї торбинки і витрати на її виготовлення. Скільки треба продати, щоб <b>виручка дорівнювала витратам</b>?',
+ eq:['P·Q = FC + VC·Q','Q = FC / (P − VC)'],
+ inputs:{B1:12000,B2:150,B3:90},chartRec:['column','line'],defType:'column',defTrend:'none',
+ compute(I){const o={},FC=I.B1,P=I.B2,VC=I.B3;L_(o,'A1','Постійні витрати FC');L_(o,'A2','Ціна P, грн');L_(o,'A3','Витрати на 1 шт VC');L_(o,'A4','Беззбитковість, шт');L_(o,'A5','Виручка в цій точці');
+  const Q=P>VC?FC/(P-VC):'#ЧИСЛО!';F_(o,'B4',Q,'=B1/(B2-B3)',{res:1});F_(o,'B5',typeof Q==='number'?Q*P:'#ЧИСЛО!','=B4*B2',{res:1});
+  L_(o,'D1','Q, шт');L_(o,'E1','Виручка');L_(o,'F1','Витрати');L_(o,'G1','Прибуток');const qs=[],R=[],C=[],Pr=[];
+  for(let k=0;k<9;k++){const r=k+2,q=k*50;qs.push(q);if(k)F_(o,'D'+r,q,`=D${r-1}+50`);else K_(o,'D2',0);R.push(P*q);C.push(FC+VC*q);Pr.push(P*q-FC-VC*q);F_(o,'E'+r,P*q,`=$B$2*D${r}`);F_(o,'F'+r,FC+VC*q,`=$B$1+$B$3*D${r}`);F_(o,'G'+r,P*q-FC-VC*q,`=E${r}-F${r}`)}
+  return{o,ans:typeof Q==='number'?`Треба продати <b>${fmt(Math.ceil(Q-1e-9),0)} торбинок</b> (Q = ${fmt(Q,2)}). До цієї кількості прибуток від’ємний (червоні стовпці), після — додатний.`:'Ціна має бути більшою за витрати на одну торбинку, інакше майстерня ніколи не окупиться.',
+   chart:{xNum:true,xs:qs,series:[{n:'Виручка',y:R},{n:'Витрати',y:C},{n:'Прибуток',y:Pr}],xTitle:'Кількість, шт',yTitle:'грн'},state:{Q}}},
+ chal:{t:'Яку <b>ціну</b> треба встановити, щоб майстерня окупилася вже при продажу <b>150 торбинок</b>?',ok:s=>typeof s.Q==='number'&&Math.abs(s.Q-150)<0.01,hint:'Підказка: розв’яжи 12000 / (P − 90) = 150 або скористайся підбором параметра.'},
+ tip:{scatter:'Точкова теж покаже перетин ліній, але для порівняння сум по кількостях наочніші гістограма або графік.',bar:'Лінійчата перевертає осі — кількість іде вертикально, це незвично.',pie:'Кругова не підходить: тут є від’ємний прибуток і кілька рядів даних.'},
+ how:['Введи FC, P і VC у B1:B3. У B4 введи формулу <code>=B1/(B2-B3)</code> — це розв’язок рівняння.','Склади таблицю: Q від 0 з кроком 50 (D3: <code>=D2+50</code>), виручка, витрати, прибуток.','Виділи D1:G10 → <b>Вставлення → Діаграма → Гістограма з групуванням</b>.','Щоб побачити перетин виручки й витрат, зміни тип на <b>Графік</b>: точка перетину — це і є беззбитковість.','Підбір параметра: <b>Дані → Аналіз «що якщо» → Підбір параметра</b>, B4 → 150, змінюючи B2.']},
+
+{id:'chemistry',icon:'chem',name:'Хімія',title:'Розведення розчину до потрібної концентрації',
+ cond:'Є розчин солі певної маси та масової частки. Скільки <b>води треба додати</b>, щоб отримати розчин з меншою масовою часткою? Кругова діаграма показує склад розчину до і після.',
+ eq:['m·w₁ = (m + x)·w₂','x = m·w₁ / w₂ − m'],
+ inputs:{B1:200,B2:20,B3:5},chartRec:['pie','column'],defType:'pie',defTrend:'none',
+ compute(I){const o={},m=I.B1,w1=I.B2,w2=I.B3;L_(o,'A1','Маса розчину, г');L_(o,'A2','Масова частка w₁, %');L_(o,'A3','Потрібна w₂, %');L_(o,'A4','Маса речовини, г');L_(o,'A5','Додати води, г');L_(o,'A6','Маса нового розчину, г');L_(o,'A7','Вода в новому, г');
+  const ms=m*w1/100,x=w2>0?ms/(w2/100)-m:'#ДІЛ/0!',mn=typeof x==='number'?m+x:'#ЧИСЛО!',wn=typeof mn==='number'?mn-ms:'#ЧИСЛО!';
+  F_(o,'B4',ms,'=B1*B2/100');F_(o,'B5',x,'=B4/(B3/100)-B1',{res:1});F_(o,'B6',mn,'=B1+B5');F_(o,'B7',wn,'=B6-B4');
+  L_(o,'D1','Компонент');L_(o,'E1','До, г');L_(o,'F1','Після, г');L_(o,'D2','Речовина');L_(o,'D3','Вода');F_(o,'E2',ms,'=B4');F_(o,'F2',ms,'=B4');F_(o,'E3',m-ms,'=B1-B4');F_(o,'F3',wn,'=B7');
+  const ok=typeof x==='number'&&x>=0;
+  return{o,ans:ok?`Треба додати <b>${fmt(x,1)} г води</b>. Маса нового розчину — ${fmt(mn,1)} г, у ньому так само ${fmt(ms,1)} г речовини.`:'Розведенням водою масова частка може лише <b>зменшитися</b>: w₂ має бути меншою за w₁.',
+   chart:{cats:['Речовина','Вода'],xs:[0,1],series:[{n:'До розведення',y:[ms,m-ms]},{n:'Після розведення',y:[ms,typeof wn==='number'?wn:0]}],yTitle:'маса, г'},state:{x}}},
+ chal:{t:'Яку масову частку w₂ треба отримати, щоб довелося додати рівно <b>300 г води</b> (m = 200 г, w₁ = 20%)?',ok:s=>typeof s.x==='number'&&Math.abs(s.x-300)<0.01,hint:'Підказка: 40 г речовини мають становити w₂ від 500 г розчину.'},
+ tip:{column:'Гістограма теж добре порівнює масу речовини й води до і після. Але частки цілого найнаочніше показує кругова.',scatter:'Точкова діаграма тут не має сенсу — немає числової залежності.',line:'Графік показує зміну, а тут — склад цілого. Обери кругову.',bar:'Лінійчата порівняє маси, але частки краще видно на круговій.'},
+ how:['Введи масу розчину і частки в B1:B3.','У B4 обчисли масу речовини <code>=B1*B2/100</code>, у B5 — масу води з рівняння <code>=B4/(B3/100)-B1</code>.','Склади таблицю складу D1:F3: речовина і вода до та після.','Виділи D1:E3 → <b>Вставлення → Діаграма → Кругова</b>, потім так само D1:D3 разом з F1:F3 (утримуй <span class="kbd">Ctrl</span>).','Щоб показати відсотки: <b>Елементи діаграми → Підписи даних → Частки</b> (Google Таблиці: <b>Налаштувати → Кругова діаграма → Мітка: відсоток</b>).']},
+
+{id:'physics',icon:'phys',name:'Фізика',title:'Вільне падіння: коли тіло досягне землі?',
+ cond:'Тіло кинули вертикально вниз з висоти <b>h₀</b> з початковою швидкістю <b>v₀</b>. Висота змінюється за законом h(t) = h₀ − v₀t − gt²/2. Знайди час, коли <b>h(t) = 0</b>, і побудуй графік висоти.',
+ eq:['h₀ − v₀t − g·t²/2 = 0','t = (−v₀ + √(v₀² + 2gh₀)) / g'],
+ inputs:{B1:45,B2:0,B3:9.8},chartRec:['line','scatter'],defType:'line',defTrend:'none',
+ compute(I){const o={},h0=I.B1,v0=I.B2,g=I.B3;L_(o,'A1','h₀, м');L_(o,'A2','v₀ (вниз), м/с');L_(o,'A3','g, м/с²');L_(o,'A4','Час падіння t, с');L_(o,'A5','Крок Δt, с');L_(o,'A6','Швидкість удару, м/с');
+  const t=(-v0+Math.sqrt(v0*v0+2*g*h0))/g,dt=t/10,vk=v0+g*t;F_(o,'B4',t,'=(-B2+SQRT(B2^2+2*B3*B1))/B3',{res:1});F_(o,'B5',dt,'=B4/10');F_(o,'B6',vk,'=B2+B3*B4',{res:1});
+  L_(o,'D1','t, с');L_(o,'E1','h, м');const ts=[],hs=[];for(let k=0;k<=10;k++){const r=k+2,tv=k*dt,hv=h0-v0*tv-g*tv*tv/2;ts.push(tv);hs.push(Math.abs(hv)<1e-9?0:hv);if(k)F_(o,'D'+r,tv,`=D${r-1}+$B$5`);else K_(o,'D2',0);F_(o,'E'+r,hs[k],`=$B$1-$B$2*D${r}-$B$3*D${r}^2/2`)}
+  return{o,ans:isFinite(t)?`Тіло впаде через <b>${fmt(t,2)} с</b> зі швидкістю <b>${fmt(vk,1)} м/с</b>. Останній рядок таблиці — момент, коли h = 0.`:'Перевір дані: висота і g мають бути додатними.',
+   chart:{xNum:true,xs:ts,cats:ts.map(v=>fmt(v,2)),series:[{n:'h, м',y:hs}],smooth:true,marks:[{x:t,y:0,t:'t = '+fmt(t,2)+' с'}],xTitle:'t, с',yTitle:'h, м'},state:{t,v0}}},
+ chal:{t:'З якої висоти треба <b>відпустити</b> тіло (v₀ = 0), щоб воно падало рівно <b>3 секунди</b>?',ok:s=>Math.abs(s.t-3)<0.005&&s.v0===0,hint:'Підказка: h₀ = g·t²/2.'},
+ tip:{column:'Гістограма покаже окремі значення, але рух неперервний — краще графік.',bar:'Лінійчата перевертає осі: час має йти горизонтально.',pie:'Кругова не показує зміну висоти з часом.'},
+ how:['Введи h₀, v₀ і g у B1:B3 (g = 9,8).','У B4 запиши розв’язок квадратного рівняння відносно t: <code>=(-B2+SQRT(B2^2+2*B3*B1))/B3</code>.','Крок B5 = B4/10. Стовпець часу: D2 = 0, D3 <code>=D2+$B$5</code> і протягни до D12.','У E2 введи <code>=$B$1-$B$2*D2-$B$3*D2^2/2</code> і протягни вниз.','Виділи D1:E12 → <b>Вставлення → Діаграма → Точкова з гладкими лініями</b> або <b>Графік</b>. Додай назви осей: <b>Елементи діаграми → Назви осей</b>.']},
+
+{id:'astronomy',icon:'astro',name:'Астрономія',title:'Третій закон Кеплера: період обертання планет',
+ cond:'Квадрати періодів обертання планет пропорційні кубам великих піввісей орбіт: <b>T² = a³</b> (T у роках, a в астрономічних одиницях). Перевір закон <b>степеневою лінією тренду</b> і розв’яжи рівняння для карликової планети Церери та комети Галлея.',
+ eq:['T = k·a^b,  b ≈ 1,5','a = (T / k)^(1/b)'],
+ inputs:{E2:0.387,E3:0.723,E4:1,E5:1.524,E6:5.203,E7:9.537,F2:0.241,F3:0.615,F4:1,F5:1.881,F6:11.86,F7:29.46,B4:2.77,B6:76},chartRec:['scatter'],defType:'scatter',defTrend:'none',
+ compute(I){const o={},N=['Меркурій','Венера','Земля','Марс','Юпітер','Сатурн'];L_(o,'D1','Планета');L_(o,'E1','a, а. о.');L_(o,'F1','T, роки');L_(o,'G1','ln a');L_(o,'H1','ln T');const A=[],T=[];
+  N.forEach((n,i)=>{const r=i+2;L_(o,'D'+r,n);A.push(I['E'+r]);T.push(I['F'+r]);F_(o,'G'+r,Math.log(I['E'+r]),`=LN(E${r})`);F_(o,'H'+r,Math.log(I['F'+r]),`=LN(F${r})`)});
+  const f=linfit(A.map(Math.log),T.map(Math.log)),k=Math.exp(f.b);L_(o,'A1','b (показник)');L_(o,'A2','k');L_(o,'A3','R²');L_(o,'A4','a Церери, а. о.');L_(o,'A5','T Церери, роки');L_(o,'A6','T комети Галлея');L_(o,'A7','a комети, а. о.');
+  F_(o,'B1',f.k,'=SLOPE(H2:H7;G2:G7)');F_(o,'B2',k,'=EXP(INTERCEPT(H2:H7;G2:G7))');F_(o,'B3',f.r2,'=RSQ(H2:H7;G2:G7)');
+  const Tc=k*I.B4**f.k,ac=(I.B6/k)**(1/f.k);F_(o,'B5',Tc,'=B2*B4^B1',{res:1});F_(o,'B7',ac,'=(B6/B2)^(1/B1)',{res:1});
+  return{o,ans:`Рівняння: <b>T ≈ ${fmt(k,3)}·a<sup>${fmt(f.k,3)}</sup></b> — показник майже 1,5, тобто T² = a³. Церера (a = ${fmt(I.B4)} а. о.) обертається за <b>${fmt(Tc,2)} року</b>. Комета з періодом ${fmt(I.B6)} років має велику піввісь <b>${fmt(ac,1)} а. о.</b>`,
+   chart:{xNum:true,xs:A,cats:N,series:[{n:'T, роки',y:T}],xTitle:'a, астрономічні одиниці',yTitle:'T, роки'},state:{}}},
+ chal:{t:'Обери тип лінії тренду, що <b>точно</b> описує закон Кеплера (рівняння має вигляд T = k·a<sup>b</sup>).',ok:(s,ui)=>ui.type==='scatter'&&ui.trend==='pow',trendChal:1,hint:'Подивись на вигляд рівняння: змінна a стоїть в основі степеня.'},
+ tip:{line:'«Графік» розставить планети через рівні проміжки, і залежність спотвориться: відстані між орбітами різні. Обери точкову.',column:'Гістограма порівняє періоди планет, але закон видно лише на точковій діаграмі з лінією тренду.',bar:'Лінійчата наочно порівнює періоди, але не показує залежність T від a.',pie:'Кругова тут не має сенсу: періоди не є частинами цілого.'},
+ how:['Введи назви планет, a і T у D1:F7.','Виділи E1:F7 → <b>Вставлення → Діаграма → Точкова</b>.','Додай лінію тренду: правою кнопкою по точках → <b>Додати лінію тренду → Степенева</b>, познач рівняння і R².','Без діаграми ті ж коефіцієнти дають функції: <code>=SLOPE(H2:H7;G2:G7)</code> і <code>=EXP(INTERCEPT(H2:H7;G2:G7))</code> для логарифмів (стовпці G і H).','Рівняння T = k·a<sup>b</sup> розв’язуємо відносно a: <code>=(B6/B2)^(1/B1)</code>.']}];
+
+/* ======================= RENDER FIELD ======================= */
+let sepUA=true;const done={};const TOTAL=FIELDS.length+1;
+function toTSV(o){const keys=Object.keys(o);const mc=Math.max(...keys.map(k=>colN(k[0]))),mr=Math.max(...keys.map(k=>+k.slice(1)));const rows=[];
+ for(let r=1;r<=mr;r++){const row=[];for(let c=1;c<=mc;c++){const a=String.fromCharCode(64+c)+r,x=o[a];if(!x){row.push('');continue}
+  if(x.f){let f=x.f;if(!sepUA)f=f.replace(/;/g,',');row.push(f)}else if(typeof x.v==='number'){row.push(sepUA?String(x.v).replace('.',','):String(x.v))}else row.push(x.v)}rows.push(row.join('\t'))}return rows.join('\n')}
+function fieldView(F,idx){
+ const sec=document.createElement('section');sec.className='blk';sec.id=F.id;
+ sec.innerHTML=`<div class="shead"><span class="sicon">${ico(F.icon)}</span><div><div class="tag" style="margin:0 0 4px">${idx+1}. ${F.name}</div><h2>${F.title}</h2></div></div>
+ <div class="field"><div class="task"><div class="cond">${F.cond}</div><div class="eq" aria-label="Рівняння"><small>Рівняння</small><span>${esc(F.eq[0])}</span><small>Розв’язок</small><span>${esc(F.eq[1])}</span></div></div>
+ <div class="split"><div><div class="sheet"><div class="fx"><span class="addr">A1</span><span class="fxl">fx</span><span class="ftxt" aria-live="polite"></span></div><div class="scroll"><table class="ss"></table></div>
+ <div class="legend-ss"><span><i style="background:#dcebff"></i>змінюй — це вхідні дані</span><span><i style="background:#eaf3ff;box-shadow:inset 0 0 0 2px #1f6fe5"></i>розв’язок</span><span>Клацни клітинку, щоб побачити формулу</span></div></div>
+ <div class="copyrow"><button class="btn pri" type="button" data-copy>📋 Скопіювати заготовку</button><select aria-label="Роздільник у формулах" data-sep><option value="ua">; і кома (Україна)</option><option value="en">, і крапка (англ.)</option></select><span class="copyfb" aria-live="polite"></span></div></div>
+ <div class="chartbox"><div class="ctools"><div class="seg" role="group" aria-label="Тип діаграми">${TYPES.map(t=>`<button type="button" data-t="${t[0]}" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">${t[2]}</svg>${t[1]}</button>`).join('')}</div>
+ <label>Лінія тренду <select data-trend>${TRENDS.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('')}</select></label></div>
+ <div class="fig"><svg viewBox="0 0 640 360" role="img" aria-label="Діаграма: ${F.title}"></svg></div><div class="ctip" aria-live="polite"></div></div></div>
+ <div class="answer" aria-live="polite"></div>
+ <div class="chal"><span class="st" aria-hidden="true">?</span><div><b>Завдання.</b> ${F.chal.t}<div class="hint" style="color:var(--mute);font-size:14px;margin-top:4px">${F.chal.hint}</div></div></div>
+ <details class="how"><summary>Як зробити це в Excel або Google Таблицях</summary><ol>${F.how.map(s=>`<li>${s}</li>`).join('')}</ol></details></div>`;
+ const ui={type:F.defType,trend:F.defTrend};const I={...F.inputs};let cur=null,res=null;
+ const tbl=$('.ss',sec),svg=$('.fig svg',sec),fxA=$('.fx .addr',sec),fxT=$('.ftxt',sec);
+ const build=()=>{const o={...res.o};Object.keys(I).forEach(a=>{o[a]={v:I[a],in:1}});return o};
+ function renderTable(){const o=build(),keys=Object.keys(o),mc=Math.max(...keys.map(k=>colN(k[0]))),mr=Math.max(...keys.map(k=>+k.slice(1)));
+  let h='<thead><tr><th></th>'+Array.from({length:mc},(_,c)=>`<th scope="col">${String.fromCharCode(65+c)}</th>`).join('')+'</tr></thead><tbody>';
+  for(let r=1;r<=mr;r++){h+=`<tr><th scope="row">${r}</th>`;for(let c=1;c<=mc;c++){const a=String.fromCharCode(64+c)+r,x=o[a];
+   if(!x){h+=`<td data-a="${a}"><span></span></td>`;continue}
+   if(x.in){h+=`<td class="in" data-a="${a}"><input inputmode="decimal" aria-label="Клітинка ${a}" value="${esc(fmt(x.v,6))}"></td>`;continue}
+   const num=typeof x.v==='number',err=typeof x.v==='string'&&x.v.startsWith('#');h+=`<td data-a="${a}" class="${x.lab?'lab':num||err?'num':''}${x.res?' res':''}${err?' err':''}" tabindex="0"><span>${esc(x.lab?x.v:fmt(x.v,4))}</span></td>`}h+='</tr>'}
+  tbl.innerHTML=h+'</tbody>'}
+ function updValues(){const o=build();$$('td[data-a]',tbl).forEach(td=>{const x=o[td.dataset.a];if(!x||x.in||x.lab)return;const err=typeof x.v==='string'&&x.v.startsWith('#');td.classList.toggle('err',err);$('span',td).textContent=fmt(x.v,4)})}
+ function showFx(a){const o=build(),x=o[a];fxA.textContent=a;fxT.textContent=!x?'':x.f?x.f.replace(/;/g,sepUA?';':','):x.in?fmt(x.v,6):x.lab?x.v:fmt(x.v,6);$$('td.cur',tbl).forEach(t=>t.classList.remove('cur'));const td=$(`td[data-a="${a}"]`,tbl);td&&td.classList.add('cur');cur=a}
+ function draw(){const r=drawChart(svg,res.chart,ui.type,ui.trend);$$('[data-t]',sec).forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===ui.type));
+  const tsel=$('[data-trend]',sec);tsel.disabled=ui.type!=='scatter';if(ui.type!=='scatter')tsel.value='none';
+  const tip=$('.ctip',sec);const rec=F.chartRec.includes(ui.type);
+  let m=r.msg||'';if(!m){m=rec?(ui.type===F.chartRec[0]?'Добрий вибір: цей тип діаграми найкраще підходить для цих даних.':(F.tip[ui.type]||'Цей тип теж підходить.')):(F.tip[ui.type]||'Цей тип діаграми тут не найкращий.')}
+  if(r.tr)m+=` Лінія тренду: R² = ${fmt(r.tr.r2,4)}${r.tr.r2>0.99?' — дуже точно описує дані.':r.tr.r2>0.9?' — непогано, але можна точніше.':' — погано описує дані.'}`;
+  tip.textContent=m;tip.className='ctip '+(rec&&!r.msg?'good':'warn')}
+ function check(){const ok=F.chal.ok(res.state,ui);const ch=$('.chal',sec);if(ok&&!done[F.id]){done[F.id]=1;live('Завдання розділу «'+F.name+'» виконано!');progress()}ch.classList.toggle('ok',!!done[F.id]);$('.st',ch).textContent=done[F.id]?'✓':'?'}
+ function recompute(full){res=F.compute(I);if(full)renderTable();else updValues();$('.answer',sec).innerHTML=res.ans;draw();check();if(cur)showFx(cur)}
+ tbl.addEventListener('input',e=>{const inp=e.target.closest('input');if(!inp)return;const a=inp.closest('td').dataset.a,v=parse(inp.value);if(isFinite(v)){I[a]=v;inp.removeAttribute('aria-invalid');recompute(false)}else inp.setAttribute('aria-invalid','true')});
+ tbl.addEventListener('focusin',e=>{const td=e.target.closest('td[data-a]');if(td)showFx(td.dataset.a)});
+ tbl.addEventListener('click',e=>{const td=e.target.closest('td[data-a]');if(td)showFx(td.dataset.a)});
+ sec.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){ui.type=t.dataset.t;if(ui.type!=='scatter')ui.trend='none';draw();check()}});
+ $('[data-trend]',sec).addEventListener('change',e=>{ui.trend=e.target.value;draw();check()});
+ $('[data-sep]',sec).addEventListener('change',e=>{sepUA=e.target.value==='ua';$$('[data-sep]').forEach(s=>s.value=e.target.value);if(cur)showFx(cur)});
+ $('[data-copy]',sec).addEventListener('click',async()=>{const t=toTSV(build()),fb=$('.copyfb',sec);
+  try{await navigator.clipboard.writeText(t);fb.textContent='Скопійовано! Встав у клітинку A1 нового аркуша (Ctrl+V).';fb.style.color='var(--ok)'}
+  catch(e){fb.textContent='Автоматично скопіювати не вдалося — виділи текст нижче і скопіюй вручну.';fb.style.color='var(--bad)';let ta=$('textarea.manual',sec);if(!ta){ta=document.createElement('textarea');ta.className='manual';ta.setAttribute('aria-label','Заготовка для копіювання');$('.copyrow',sec).after(ta)}ta.value=t;ta.focus();ta.select()}});
+ recompute(true);showFx('B'+(Object.keys(res.o).find(a=>res.o[a].res)||'B4').slice(1));
+ return sec}
+
+/* ======================= PAGE ======================= */
+const main=$('#main');
+const METHODS=[['Аналітичний','Розв’язок за готовою формулою.','Наприклад, корені квадратного рівняння через дискримінант: <code>=(-B2+SQRT(B4))/(2*B1)</code>. Точний, але потрібна формула розв’язку.',I.alg],
+ ['Табулювання','Таблиця значень функції з кроком.','Обчислюємо f(x) для багатьох x. Корінь лежить між сусідніми x, де f(x) <b>змінює знак</b>. Зменшуючи крок, уточнюємо корінь.',I.meth],
+ ['Графічний','Корені — точки перетину з віссю X.','Будуємо точкову діаграму y = f(x). Для рівняння f(x) = g(x) шукаємо перетин двох графіків.',I.eco],
+ ['Підбір параметра','Табличний процесор сам підбирає x.','Excel: <b>Дані → Аналіз «що якщо» → Підбір параметра</b>. Вказуємо клітинку з формулою, бажане значення і клітинку, яку можна змінювати. У Google Таблицях — через доповнення.',I.fn],
+ ['Лінія тренду','Рівняння «з даних».','Коли формули немає, а є вимірювання, будуємо точкову діаграму і додаємо лінію тренду з рівнянням і R². Потім розв’язуємо отримане рівняння.',I.bio]];
+const mSec=document.createElement('section');mSec.className='blk';mSec.id='metody';
+mSec.innerHTML=`<div class="shead"><span class="sicon">${ico('meth')}</span><h2>Способи розв’язання рівнянь у таблицях</h2><p>Натисни картку, щоб розгорнути пояснення. У кожній галузі нижче використано один або кілька цих способів.</p></div><div class="methods">${METHODS.map(m=>`<button class="mcard" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="#1f6fe5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${m[3]}</svg><b>${m[0]}</b><span>${m[1]}</span><span class="more">${m[2]}</span></button>`).join('')}</div>`;
+mSec.addEventListener('click',e=>{const c=e.target.closest('.mcard');if(c)c.setAttribute('aria-expanded',c.getAttribute('aria-expanded')!=='true')});
+main.append(mSec);
+FIELDS.forEach((F,i)=>main.append(fieldView(F,i)));
+
+/* stats */
+const ST=[['SUM','Сума','=SUM(A2:J2)',a=>a.reduce((s,v)=>s+v,0)],['AVERAGE','Середнє арифметичне','=AVERAGE(A2:J2)',a=>a.reduce((s,v)=>s+v,0)/a.length],['ROUND','Середнє, округлене до 1 знака','=ROUND(AVERAGE(A2:J2);1)',a=>Math.round(a.reduce((s,v)=>s+v,0)/a.length*10)/10],['MIN','Найменше значення','=MIN(A2:J2)',a=>Math.min(...a)],['MAX','Найбільше значення','=MAX(A2:J2)',a=>Math.max(...a)],['MAX−MIN','Розмах','=MAX(A2:J2)-MIN(A2:J2)',a=>Math.max(...a)-Math.min(...a)],['COUNT','Кількість чисел','=COUNT(A2:J2)',a=>a.length],['COUNTIF','Кількість оцінок ≥ 10','=COUNTIF(A2:J2;">=10")',a=>a.filter(v=>v>=10).length],['MEDIAN','Медіана — середнє за порядком','=MEDIAN(A2:J2)',a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2}],['MODE.SNGL','Мода — найчастіше значення','=MODE.SNGL(A2:J2)',a=>{const c={};let best=null,bn=1;a.forEach(v=>{c[v]=(c[v]||0)+1;if(c[v]>bn){bn=c[v];best=v}});return best??'#Н/Д'}],['STDEV.S','Стандартне відхилення','=STDEV.S(A2:J2)',a=>{const m=a.reduce((s,v)=>s+v,0)/a.length;return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1))}]];
+const sSec=document.createElement('section');sSec.className='blk';sSec.id='funktsii';
+sSec.innerHTML=`<div class="shead"><span class="sicon">${ico('fn')}</span><h2>Статистичні функції: потренуйся перед тестом</h2><p>Змінюй оцінки десяти учнів (A2:J2) — результати функцій перераховуються одразу.</p></div>
+<div class="field stats"><div><b>Оцінки учнів (A2:J2)</b><div class="marks" style="margin-top:8px">${[9,11,7,12,10,8,10,6,11,10].map((v,i)=>`<input inputmode="numeric" value="${v}" aria-label="Оцінка ${i+1}, клітинка ${String.fromCharCode(65+i)}2">`).join('')}</div><p class="hint" style="color:var(--mute);font-size:14px;margin-top:10px">Спробуй: зроби медіану і середнє різними, додай «викид» — оцінку 1, і подивись, що зміниться сильніше.</p></div>
+<div class="scroll"><table class="fn"><thead><tr><th>Функція</th><th class="what">Що обчислює</th><th>Формула</th><th style="text-align:right">Результат</th></tr></thead><tbody>${ST.map(s=>`<tr><td><b>${s[0]}</b></td><td class="what">${s[1]}</td><td><code>${esc(s[2])}</code></td><td class="v"></td></tr>`).join('')}</tbody></table></div></div>`;
+main.append(sSec);
+const updStats=()=>{const a=$$('.marks input',sSec).map(i=>parse(i.value)).filter(isFinite);$$('.fn tbody tr',sSec).forEach((tr,i)=>{$('.v',tr).textContent=a.length?fmt(ST[i][3](a),3):'—'})};
+sSec.addEventListener('input',updStats);updStats();
+
+/* test */
+const QZ=[
+ {q:'Яка функція обчислює середнє арифметичне діапазону?',o:['SUM','AVERAGE','MEDIAN','COUNT'],a:1,e:'AVERAGE — сума, поділена на кількість. MEDIAN — середнє за порядком.'},
+ {q:'Що поверне формула <code>=COUNTIF(B2:B20;"&gt;=10")</code>?',o:['Суму значень ≥ 10','Кількість клітинок зі значенням ≥ 10','Середнє значень ≥ 10','Найбільше значення'],a:1,e:'COUNTIF рахує клітинки, що відповідають умові.'},
+ {q:'Яка медіана набору 3, 5, 100, 7, 9?',o:['7','24,8','5','100'],a:0,e:'Упорядкуємо: 3, 5, 7, 9, 100 — посередині 7. Медіана стійка до «викидів», а середнє 24,8 — ні.'},
+ {q:'Що обчислює формула <code>=MAX(A1:A10)-MIN(A1:A10)</code>?',o:['Середнє','Розмах вибірки','Моду','Суму'],a:1,e:'Різниця між найбільшим і найменшим значенням — розмах.'},
+ {q:'З чого починається побудова діаграми в табличному процесорі?',o:['З вибору кольору','З виділення діапазону даних','З додавання лінії тренду','З друку аркуша'],a:1,e:'Спочатку виділяємо дані (разом із заголовками), потім Вставлення → Діаграма.'},
+ {q:'Яка діаграма найкраще показує частки цілого (наприклад, склад розчину)?',o:['Точкова','Графік','Кругова','Лінійчата'],a:2,e:'Кругова діаграма показує, яку частку від цілого становить кожна частина.'},
+ {q:'Яку діаграму обрати для залежності y від x, коли x — числа з різними проміжками?',o:['Точкову','Кругову','Гістограму','Графік із підписами'],a:0,e:'Точкова діаграма розміщує точки за справжніми значеннями x.'},
+ {q:'Як додати лінію тренду в Excel?',o:['Файл → Параметри','Правою кнопкою по ряду даних → Додати лінію тренду','Дані → Сортування','Вставлення → Таблиця'],a:1,e:'Також: Елементи діаграми (+) → Лінія тренду.'},
+ {q:'Що потрібно позначити, щоб на діаграмі з’явилося рівняння лінії тренду?',o:['«Показувати рівняння на діаграмі»','«Підписи даних»','«Легенда»','«Сітка»'],a:0,e:'Поруч є ще «Показувати R²» — величину достовірності апроксимації.'},
+ {q:'Що означає R² = 0,995 для лінії тренду?',o:['Лінія погано описує дані','Лінія тренду дуже добре описує дані','У даних 995 точок','Помилка в даних'],a:1,e:'Чим ближче R² до 1, тим точніше лінія тренду описує дані.'},
+ {q:'Кількість бактерій щогодини зростає в однакову кількість разів. Яку лінію тренду обрати?',o:['Лінійну','Експоненційну','Поліноміальну','Ковзне середнє'],a:1,e:'Зростання «у рази» за однакові проміжки описує експонента a·e^(bx).'},
+ {q:'Як графічно знайти корені рівняння f(x) = 0?',o:['Точки перетину графіка з віссю X','Точки перетину з віссю Y','Найвищу точку графіка','Центр діаграми'],a:0,e:'У цих точках y = f(x) = 0.'},
+ {q:'Під час табулювання f(−1) = 2, f(0) = −3. Що можна сказати?',o:['Коренів немає','Корінь лежить між −1 і 0','Корінь дорівнює 2','Корінь дорівнює −3'],a:1,e:'Функція змінила знак — отже, між цими x графік перетинає вісь X.'},
+ {q:'Де в Excel інструмент «Підбір параметра»?',o:['Дані → Аналіз «що якщо» → Підбір параметра','Вставлення → Підбір параметра','Формули → Підбір параметра','Вигляд → Підбір параметра'],a:0,e:'Задаємо клітинку з формулою, потрібне значення і клітинку, яку можна змінювати.'},
+ {q:'Яка формула обчислює квадратний корінь з B4?',o:['=ROOT(B4)','=SQRT(B4)','=B4^2','=POWER(B4)'],a:1,e:'SQRT — квадратний корінь. Те саме дає =B4^(1/2).'},
+ {q:'Навіщо у формулі <code>=$B$1*D2^2</code> знаки $?',o:['Щоб показати гроші','Щоб посилання на B1 не змінювалося під час копіювання','Щоб формула стала текстом','Щоб округлити результат'],a:1,e:'$B$1 — абсолютне посилання: коефіцієнт лишається тим самим, а D2 змінюється на D3, D4…'}];
+const tSec=document.createElement('section');tSec.className='blk';tSec.id='test';
+tSec.innerHTML=`<div class="shead"><span class="sicon">${ico('test')}</span><h2>Тест: функції, діаграми, лінія тренду, рівняння</h2><p>${QZ.length} запитань. Після кожної відповіді — пояснення, у кінці — оцінка.</p></div>
+<div class="field"><div class="qtop"><b id="qScore">Відповідей: 0 з ${QZ.length}</b><div class="qbar" aria-hidden="true"><span></span></div></div><div id="qList">${QZ.map((x,i)=>`<div class="q" data-i="${i}"><p class="qq">${i+1}. ${x.q}</p><div class="opts">${x.o.map((o,j)=>`<button class="opt" type="button" data-j="${j}">${esc(o)}</button>`).join('')}</div></div>`).join('')}</div><div id="qRes"></div></div>`;
+main.append(tSec);
+let qn=0,qok=0;const wrong=[];
+tSec.addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;const q=b.closest('.q');if(q.dataset.done)return;q.dataset.done=1;const x=QZ[+q.dataset.i],j=+b.dataset.j,r=j===x.a;qn++;if(r)qok++;else wrong.push(+q.dataset.i+1);
+ $$('.opt',q).forEach((o,k)=>{o.disabled=true;if(k===x.a)o.classList.add('right');else if(k===j)o.classList.add('wrong')});
+ q.insertAdjacentHTML('beforeend',`<p class="ex ${r?'good':'bad'}" aria-live="polite"><b>${r?'Правильно!':'Ні.'}</b> ${x.e}</p>`);
+ $('#qScore').textContent=`Відповідей: ${qn} з ${QZ.length} · правильних: ${qok}`;$('.qbar span',tSec).style.width=qn/QZ.length*100+'%';
+ if(qn===QZ.length){const pct=qok/QZ.length,mark=Math.max(1,Math.round(pct*12));done.test=1;progress();
+  $('#qRes').innerHTML=`<div class="result"><div class="medal"><div><b>${mark}</b><span>балів із 12</span></div></div><div><h3>${mark>=10?'Відмінно! Ти впевнено працюєш з таблицями.':mark>=7?'Добре! Повтори кілька тем і буде відмінно.':mark>=4?'Є прогалини — переглянь розділи вище.':'Варто ще раз пройти галузі й функції.'}</h3><p>Правильних відповідей: <b>${qok} з ${QZ.length}</b> (${Math.round(pct*100)}%).${wrong.length?` Помилки в запитаннях: ${wrong.join(', ')}.`:' Жодної помилки!'}</p><p>Завдань у галузях виконано: <b>${FIELDS.filter(F=>done[F.id]).length} з ${FIELDS.length}</b>.</p><button class="btn" type="button" id="qAgain">Пройти тест ще раз</button></div></div>`;
+  $('#qAgain').onclick=()=>{qn=0;qok=0;wrong.length=0;$$('.q',tSec).forEach(q=>{delete q.dataset.done;$$('.opt',q).forEach(o=>{o.disabled=false;o.classList.remove('right','wrong')});$('.ex',q)?.remove()});$('#qRes').innerHTML='';$('#qScore').textContent=`Відповідей: 0 з ${QZ.length}`;$('.qbar span',tSec).style.width='0';$('#qList').scrollIntoView()}}});
+
+/* nav & progress */
+const NAV=[['metody','Способи','meth'],...FIELDS.map(F=>[F.id,F.name,F.icon]),['funktsii','Функції','fn'],['test','Тест','test']];
+$('#links').innerHTML=NAV.map(n=>`<a href="#${n[0]}" data-id="${n[0]}">${n[1]}</a>`).join('');
+$('#chips').innerHTML=FIELDS.map(F=>`<a href="#${F.id}"><i>${ico(F.icon)}</i>${F.name}</a>`).join('');
+function progress(){const n=Object.keys(done).length;$('#pTxt').textContent=`${n} / ${TOTAL}`;$('.prog .bar span').style.width=n/TOTAL*100+'%';$$('#links a').forEach(a=>a.classList.toggle('done',!!done[a.dataset.id]))}
+progress();
+}
+</script>
+</body>
+</html>
